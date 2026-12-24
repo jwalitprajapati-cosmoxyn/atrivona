@@ -50,6 +50,7 @@ async fn shutdown_signal() {
     let ctrl_c = async {
         if let Err(err) = tokio::signal::ctrl_c().await {
             tracing::error!(error = %err, "failed to install ctrl-c handler");
+            std::future::pending::<()>().await;
         }
     };
 
@@ -61,6 +62,7 @@ async fn shutdown_signal() {
             }
             Err(err) => {
                 tracing::error!(error = %err, "failed to install SIGTERM handler");
+                std::future::pending::<()>().await;
             }
         }
     };
