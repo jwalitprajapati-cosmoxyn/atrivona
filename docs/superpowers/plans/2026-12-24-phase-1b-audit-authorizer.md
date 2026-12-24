@@ -16,7 +16,7 @@
 
 - **Prerequisite:** Execute only after Phase 1A is merged to `main`.
 - Strict TDD (`Red → Green → Refactor`); never skip, weaken, or delete tests.
-- Never commit directly to `main`; use short-lived feature branches with Conventional Commits.
+- Never commit directly to `main` and never merge into `main` locally; use short-lived feature branches with Conventional Commits. **Ask explicit user permission before every `git commit`** (show branch, changed files, proposed message). Push, open the PR, and squash-merge **exclusively on GitHub**; sync local `main` with `git switch main && git pull --ff-only origin main`.
 - Zero `unwrap()` / `expect()` on runtime paths; all errors return `ErrorEnvelope`.
 - `crates/domain` stays pure (`serde_json` allowed solely for typed `metadata_json: serde_json::Value`).
 - Fine-grained RBAC stays deferred: `AuthenticatedActiveAuthorizer` allows any active authenticated `Actor`; swapping in RBAC later requires only replacing the `Arc<dyn Authorizer>` implementation.
@@ -100,12 +100,15 @@ Columns: `id UUID PRIMARY KEY`, `actor_id UUID REFERENCES users(id)`, `actor_rol
 Run: `cargo test --manifest-path backend/Cargo.toml -p infra --test migrations_audit_immutability_test`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/crates/domain/ backend/migrations/20261224000003_create_audit_logs.sql backend/crates/infra/tests/migrations_audit_immutability_test.rs
 git commit -m "feat(audit): add domain audit entry validation and immutable audit_logs migration"
+git push -u origin feat/phase-1b-audit-schema
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -154,12 +157,15 @@ Expected: FAIL.
 Run: `cargo test --manifest-path backend/Cargo.toml -p infra --test migrations_audit_immutability_test`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/crates/app/ backend/crates/infra/
 git commit -m "feat(audit): add central Authorizer hook, AuditService, and transactional insert helper"
+git push -u origin feat/phase-1b-authorizer-audit-service
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -216,9 +222,12 @@ Expected: FAIL.
 Run: `powershell -ExecutionPolicy Bypass -File scripts/verify-ci-local.ps1`
 Expected: exits `0`.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/ docs/openapi.json frontend/
 git commit -m "feat(audit): add audit-logs API endpoint and slide-over AuditDrawer UI"
+git push -u origin feat/phase-1b-audit-api-ui
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.

@@ -50,7 +50,7 @@ Sources synthesized in this design (inlined below in Appendix A & B so this docu
 - **Tech stack:** Rust (backend API, domain, worker), React + TypeScript (admin frontend), PostgreSQL (primary DB), Redis (job queue), Docker & Docker Compose (local runtime), GitHub + GitHub Actions (SCM & CI).
 - **Team size:** Solo developer — branch protection enforces green CI checks, squash-merge only, auto-deleted feature branches, and an AI + self-review checklist on every PR.
 - **Development method:** Strict TDD (`Red → Green → Refactor`). Small PR-sized vertical slices targeting `< ~400` changed lines (excluding generated OpenAPI/TS client files and lockfiles).
-- **Commits & branches:** GitHub Flow (trunk-based off `main`), short-lived branches (`feat/us-xx-...`, `fix/...`, `chore/...`), Conventional Commits (`test(...)`, `feat(...)`, `fix(...)`, `refactor(...)`, `chore(...)`, `docs(...)`).
+- **Commits, branches & PRs:** GitHub Flow (trunk-based off `main`), short-lived branches (`feat/us-xx-...`, `fix/...`, `chore/...`), Conventional Commits (`test(...)`, `feat(...)`, `fix(...)`, `refactor(...)`, `chore(...)`, `docs(...)`). **Explicit user permission is required before every `git commit`**, and **PRs and merges happen exclusively on GitHub** (squash-merge on GitHub after CI passes; never merge branches into `main` locally). Sync local `main` via `git switch main && git pull --ff-only origin main`.
 - **Tooling baseline on developer machine:** Git, Node.js, npm, Docker, Docker Compose, and GitHub CLI (`gh`) are installed; Rust toolchain (`rustup`/`rustc`/`cargo`) and `sqlx-cli` are installed before Phase 0 execution begins; `gh auth login` + remote repo connection are completed before pushing PRs.
 
 ---
@@ -354,7 +354,8 @@ Runs on every pull request targeting `main` and every push to `main`:
 
 ### Repository Conventions & `AGENTS.md`
 Phase 0 commits an `AGENTS.md` at repo root instructing every AI session to:
-- Never commit directly to `main`; always branch + PR.
+- Never commit directly to `main` and never merge into `main` locally; always branch, push, open a PR, and squash-merge exclusively on GitHub (sync local `main` with `git pull --ff-only origin main`).
+- Ask for explicit user permission before every `git commit` (presenting the target branch, changed files summary, and proposed Conventional Commit message).
 - Never write production code without a failing test first (`Red → Green → Refactor`).
 - Never weaken, skip, or delete a failing test to satisfy CI.
 - Never use `f64`/`f32` for money or bypass state machines / `OpService` single-writer rule / audit hooks.

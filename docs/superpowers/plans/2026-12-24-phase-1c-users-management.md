@@ -16,7 +16,7 @@
 
 - **Prerequisite:** Execute only after Phase 1B is merged to `main`.
 - Strict TDD (`Red → Green → Refactor`); never skip, weaken, or delete tests.
-- Never commit directly to `main`; use short-lived feature branches with Conventional Commits.
+- Never commit directly to `main` and never merge into `main` locally; use short-lived feature branches with Conventional Commits. **Ask explicit user permission before every `git commit`** (show branch, changed files, proposed message). Push, open the PR, and squash-merge **exclusively on GitHub**; sync local `main` with `git switch main && git pull --ff-only origin main`.
 - Zero `unwrap()` / `expect()` on runtime paths; uniform `ErrorEnvelope` responses.
 - Every user mutation writes its `audit_logs` row **in the same PostgreSQL transaction**.
 - Fine-grained RBAC stays deferred: `Authorizer` checks `Action::UsersRead` / `Action::UsersWrite`.
@@ -112,12 +112,15 @@ cargo run --manifest-path backend/Cargo.toml --bin export-openapi -- docs/openap
 ```
 Expected: All exit `0`.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/ docs/openapi.json
 git commit -m "feat(users): add transactional UserService and /api/v1/users endpoints"
+git push -u origin feat/phase-1c-users-api
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -161,9 +164,12 @@ Match `tokens.css` variables and accessible labels (`<label htmlFor>`, `aria-lab
 Run: `powershell -ExecutionPolicy Bypass -File scripts/verify-ci-local.ps1`
 Expected: exits `0`.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- frontend/
 git commit -m "feat(frontend): add UsersPage admin management UI"
+git push -u origin feat/phase-1c-users-ui
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.

@@ -2,8 +2,9 @@
 
 These rules apply to all human contributors and coding agents working in this repository.
 
-## 1. Git & Branch Discipline
-- **Never commit directly to `main`.** Always work on a feature/chore/fix branch (or isolated worktree) and open a Pull Request.
+## 1. Git, Approval & GitHub-Only PR Flow
+- **Permission before every commit:** Never run `git commit` without explicit user approval. Before each commit, show the target branch, changed files summary, and proposed Conventional Commit message, and wait for the user's go-ahead.
+- **GitHub-only PR & merge flow:** Never commit directly to `main` and never merge branches into `main` locally (`git merge`). Every change (code, specs, plans, chores) goes on a short-lived branch, pushes to `origin` after commit approval, opens a Pull Request on GitHub, passes GitHub Actions CI, and is **merged exclusively on GitHub** (squash merge). After a PR merges on GitHub, sync local `main` with `git switch main && git pull --ff-only origin main`.
 - **Conventional Commits:** Use `type(scope): description` (e.g., `feat(api): add health endpoint`, `chore(repo): add foundation docs`).
 - **PR Linking:** Every PR must reference its Story ID (`US-xx`) and link the relevant spec/plan in `docs/superpowers/`.
 

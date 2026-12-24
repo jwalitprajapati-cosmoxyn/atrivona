@@ -4,6 +4,8 @@
 
 Phase 1 is split into **4 small, vertical, independently mergeable sub-phase plans**. Execute them strictly in order (`1A → 1B → 1C → 1D`). When all four are merged to `main`, the resulting codebase is 100% equivalent to implementing all of Phase 1 at once — with zero lost contracts, tests, migrations, or UI features.
 
+> **Git & GitHub Flow:** Ask for **explicit user permission before every `git commit`** (show branch, changed files summary, and proposed message). Push each branch to `origin`, open a Pull Request, and **squash-merge exclusively on GitHub** (never run local `git merge` into `main`). Sync local `main` with `git switch main && git pull --ff-only origin main` before starting the next sub-phase.
+
 ---
 
 ## Sub-Phase Plans

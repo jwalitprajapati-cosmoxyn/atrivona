@@ -16,7 +16,7 @@
 
 - **Prerequisite:** Execute only after Phase 1C is merged to `main` (reuses `AuthUser` from 1A, `Authorizer` & `insert_audit_log_tx` from 1B).
 - Strict TDD (`Red → Green → Refactor`); never skip, weaken, or delete tests.
-- Never commit directly to `main`; use short-lived feature branches with Conventional Commits.
+- Never commit directly to `main` and never merge into `main` locally; use short-lived feature branches with Conventional Commits. **Ask explicit user permission before every `git commit`** (show branch, changed files, proposed message). Push, open the PR, and squash-merge **exclusively on GitHub**; sync local `main` with `git switch main && git pull --ff-only origin main`.
 - Zero `unwrap()` / `expect()` on runtime paths; uniform `ErrorEnvelope` responses.
 - Never trust client-supplied filenames on disk; storage keys are strictly UUIDs inside `STORAGE_LOCAL_DIR`.
 - OpenAPI drift forbidden: regenerate `docs/openapi.json` and `frontend/src/api/schema.d.ts`.
@@ -87,12 +87,15 @@ Magic bytes: PDF `%PDF-`, PNG `\x89PNG\r\n\x1a\n`, JPEG `\xFF\xD8\xFF`, DOCX/XLS
 Run: `cargo test --manifest-path backend/Cargo.toml -p domain`
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 3: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/crates/domain/ backend/migrations/20261224000004_create_documents.sql
 git commit -m "feat(docs): add document upload validation and documents migration"
+git push -u origin feat/phase-1d-documents-schema
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -153,12 +156,15 @@ Expected: FAIL.
 Run: `cargo test --manifest-path backend/Cargo.toml -p app -p infra`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/Cargo.toml backend/Cargo.lock backend/crates/app/ backend/crates/infra/
 git commit -m "feat(docs): add DocumentService, local storage stub, virus scan hook, and HMAC signing"
+git push -u origin feat/phase-1d-documents-service
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -222,9 +228,12 @@ Test cases: rejects `.exe` and `>10 MB` client-side before `fetch`; uploads vali
 Run: `powershell -ExecutionPolicy Bypass -File scripts/verify-ci-local.ps1`
 Expected: exits `0`.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/ .env.example docker-compose.yml docs/openapi.json frontend/
 git commit -m "feat(docs): add document upload/signed-download API and AttachmentUploader UI"
+git push -u origin feat/phase-1d-documents-api-ui
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
