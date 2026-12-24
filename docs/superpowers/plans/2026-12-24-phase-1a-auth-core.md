@@ -16,7 +16,7 @@
 
 - **Prerequisite:** Execute only after Phase 0 is merged to `main` (Docker Desktop running with `postgres` and `redis` healthy).
 - Strict TDD (`Red → Green → Refactor`) on every behavior; never skip, weaken, or delete tests.
-- Never commit directly to `main`; use short-lived feature branches with Conventional Commits (`feat(...)`, `test(...)`, `chore(...)`).
+- Never commit directly to `main` and never merge into `main` locally; use short-lived feature branches with Conventional Commits (`feat(...)`, `test(...)`, `chore(...)`). **Ask explicit user permission before every `git commit`** (show branch, changed files, proposed message). Push, open the PR, and squash-merge **exclusively on GitHub**; sync local `main` with `git switch main && git pull --ff-only origin main`.
 - Zero `unwrap()` / `expect()` on runtime paths; all errors return `ErrorEnvelope { code, message, field_errors?, request_id }`.
 - `crates/domain` stays pure (zero I/O, zero SQLx/Axum/Redis/Argon2/filesystem dependencies).
 - OpenAPI drift forbidden: regenerate `docs/openapi.json` and `frontend/src/api/schema.d.ts` whenever API schemas change; run `cargo sqlx prepare --workspace` if compile-time `sqlx::query!` macros are used.
@@ -105,12 +105,15 @@ Expected: FAIL (table `users` does not exist).
 Run: `cargo test --manifest-path backend/Cargo.toml -p infra --test auth_repo_test`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/crates/domain/ backend/migrations/20261224000002_create_users_and_refresh_tokens.sql backend/crates/infra/tests/auth_repo_test.rs
 git commit -m "feat(auth): add domain auth types and users/refresh_tokens migration"
+git push -u origin feat/phase-1a-auth-schema
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -175,12 +178,15 @@ Expected: FAIL.
 
 Never print passwords in `seed-admin` logs. Verify `cargo test --manifest-path backend/Cargo.toml -p infra` passes.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/Cargo.toml backend/Cargo.lock backend/crates/app/ backend/crates/infra/ backend/crates/api/src/bin/seed_admin.rs
 git commit -m "feat(auth): add AuthService, Argon2id, JWT rotation, and seed-admin CLI"
+git push -u origin feat/phase-1a-auth-service
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -259,9 +265,12 @@ Expected: FAIL.
 Run: `powershell -ExecutionPolicy Bypass -File scripts/verify-ci-local.ps1`
 Expected: exits `0` (all backend, OpenAPI drift, and frontend checks pass).
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 7: Request commit permission, then commit, push & open PR on GitHub**
 
+Show branch, changed files, and proposed message; wait for explicit user approval before running:
 ```bash
 git add -- backend/ .env.example docker-compose.yml docs/openapi.json frontend/
 git commit -m "feat(auth): wire auth REST API, rate limiting, and frontend login flow"
+git push -u origin feat/phase-1a-auth-api-ui
 ```
+Open a PR and squash-merge on GitHub (never merge locally into `main`), then run `git switch main && git pull --ff-only origin main`.

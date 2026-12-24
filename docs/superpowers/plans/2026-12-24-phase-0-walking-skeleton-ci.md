@@ -15,7 +15,7 @@
 ## Global Constraints
 
 - Strict TDD (`Red → Green → Refactor`) on every behavior; never skip, weaken, or delete tests.
-- Never commit directly to `main` during implementation; each task targets a short-lived feature branch with Conventional Commits (`chore(...)`, `test(...)`, `feat(...)`, `ci(...)`).
+- Never commit directly to `main` or merge into `main` locally. Each task targets a short-lived feature branch with Conventional Commits (`chore(...)`, `test(...)`, `feat(...)`, `ci(...)`). Before **every** `git commit`, show the target branch, changed files summary, and proposed Conventional Commit message, then wait for explicit user approval. After approval, commit locally, push the branch to `origin`, open a PR on GitHub, and squash-merge only on GitHub after CI passes. After each GitHub merge, sync local `main` with `git switch main && git pull --ff-only origin main`.
 - Zero `unwrap()` / `expect()` on runtime code paths; typed errors map to uniform JSON `ErrorEnvelope { code, message, field_errors?, request_id }`.
 - Zero `f64` / `f32` for money (enforced in `AGENTS.md` from Day 1).
 - `crates/domain` must stay pure (zero I/O, zero SQLx/Axum/Redis dependencies).
@@ -87,7 +87,7 @@ Expected: Switched to a new branch `chore/phase-0-repo-foundation`.
 - [ ] **Step 2: Write `AGENTS.md`, `.editorconfig`, `.gitignore`, `.env.example`, `.github/pull_request_template.md`, and `docs/github-branch-protection.md`**
 
 Exact rules/values to encode:
-- `AGENTS.md`: never commit to `main`; strict TDD (`Red → Green → Refactor`); never skip/weaken/delete failing tests; zero `f64`/`f32` for money; zero `unwrap()`/`expect()` on runtime paths; `crates/domain` stays pure (no I/O); OpenAPI drift forbidden; Conventional Commits; link story ID (`US-xx`) + spec/plan in PRs; Windows cargo PATH note.
+- `AGENTS.md`: require explicit user approval before every commit; never commit directly to `main` or merge into `main` locally; push branches and open PRs on GitHub, then squash-merge there after CI passes; strict TDD (`Red → Green → Refactor`); never skip/weaken/delete failing tests; zero `f64`/`f32` for money; zero `unwrap()`/`expect()` on runtime paths; `crates/domain` stays pure (no I/O); OpenAPI drift forbidden; Conventional Commits; link story ID (`US-xx`) + spec/plan in PRs; Windows cargo PATH note.
 - `.editorconfig`: UTF-8, LF, final newline, trim trailing whitespace, 4 spaces for `*.rs`, 2 spaces for `*.ts`, `*.tsx`, `*.json`, `*.yml`, `*.yaml`, `*.css`.
 - `.gitignore`: ignore `backend/target/`, `frontend/node_modules/`, `frontend/dist/`, `.env`, `.env.local`, `*.log`, `.DS_Store`, `Thumbs.db`.
 - `.env.example`: `APP_ENV=local`, `DATABASE_URL=postgres://atrivona:atrivona_local@127.0.0.1:5432/atrivona`, `REDIS_URL=redis://127.0.0.1:6379`, `API_HOST=0.0.0.0`, `API_PORT=8080`, `WORKER_HEARTBEAT_SECS=30`, `RUST_LOG=info`, `VITE_API_BASE_URL=/api/v1`.
@@ -109,8 +109,12 @@ Expected: exit code `0` with no errors. *(If Docker Desktop is running, also ver
 
 ```bash
 git add -- AGENTS.md .editorconfig .gitignore .env.example .github/pull_request_template.md docs/github-branch-protection.md docker-compose.yml
+# Before every commit: present the branch, changed-files summary, and proposed
+# Conventional Commit message to the user, and wait for explicit approval.
 git commit -m "chore(repo): add foundation docs, rules, and local datastore compose"
+git push -u origin chore/phase-0-repo-foundation
 ```
+Continue the remaining Phase 0 tasks on this branch. Ask for explicit approval before each subsequent commit and push the approved commits to this same branch. After Task 5 is complete, open one PR on GitHub, wait for CI, and squash-merge there. Never merge into `main` locally. After the GitHub merge, run `git switch main && git pull --ff-only origin main`.
 
 ---
 
@@ -218,9 +222,12 @@ Expected: All commands exit `0`; `docs/openapi.json` exists and contains `"/api/
 
 - [ ] **Step 9: Commit**
 
+Before committing, show the branch, changed-files summary, and proposed message and wait for explicit user approval.
+
 ```bash
 git add -- backend/ docs/openapi.json
 git commit -m "feat(backend): scaffold workspace, health endpoint, worker, and OpenAPI export"
+git push origin chore/phase-0-repo-foundation
 ```
 
 ---
@@ -282,9 +289,12 @@ Expected: All 4 commands exit `0`.
 
 - [ ] **Step 5: Commit**
 
+Before committing, show the branch, changed-files summary, and proposed message and wait for explicit user approval.
+
 ```bash
 git add -- frontend/
 git commit -m "feat(frontend): scaffold admin shell and typed OpenAPI health client"
+git push origin chore/phase-0-repo-foundation
 ```
 
 ---
@@ -325,9 +335,12 @@ Expected: exit code `0`.
 
 - [ ] **Step 4: Commit**
 
+Before committing, show the branch, changed-files summary, and proposed message and wait for explicit user approval.
+
 ```bash
 git add -- backend/Dockerfile backend/.dockerignore frontend/Dockerfile frontend/nginx.conf frontend/.dockerignore docker-compose.yml
 git commit -m "chore(docker): add multi-stage Dockerfiles and full-stack local compose"
+git push origin chore/phase-0-repo-foundation
 ```
 
 ---
@@ -366,7 +379,11 @@ Drift probe: temporarily edit a field in `docs/openapi.json`, re-run the script 
 
 - [ ] **Step 3: Commit**
 
+Before committing, show the branch, changed-files summary, and proposed message and wait for explicit user approval.
+
 ```bash
 git add -- .github/workflows/ci.yml scripts/verify-ci-local.ps1
 git commit -m "ci: add GitHub Actions workflow and local CI parity script"
+git push origin chore/phase-0-repo-foundation
 ```
+Then open one PR on GitHub for Phase 0 and squash-merge there after CI passes; sync local `main` with `git switch main && git pull --ff-only origin main`.
