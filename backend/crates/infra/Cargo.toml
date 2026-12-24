@@ -9,7 +9,8 @@ domain = { workspace = true }
 async-trait = { workspace = true }
 redis = { workspace = true }
 sqlx = { workspace = true }
-tokio = { workspace = true, features = ["time"] }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["signal", "sync", "time"] }
 tracing = { workspace = true }
 
 [dev-dependencies]

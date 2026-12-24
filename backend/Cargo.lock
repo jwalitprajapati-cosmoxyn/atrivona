@@ -795,6 +795,7 @@ dependencies = [
  "domain",
  "redis",
  "sqlx",
+ "thiserror",
  "tokio",
  "tracing",
 ]
@@ -2077,9 +2078,9 @@ name = "worker"
 version = "0.1.0"
 dependencies = [
  "dotenvy",
+ "infra",
  "redis",
  "sqlx",
- "thiserror",
  "tokio",
  "tracing",
  "tracing-subscriber",

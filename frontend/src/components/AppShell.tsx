@@ -1,21 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, Outlet } from 'react-router-dom';
 import { fetchHealth, type HealthResult } from '../api/client';
-
-const NAV_ITEMS = [
-  { label: 'Super-Dashboard', path: '/' },
-  { label: 'RFQ Dashboard', path: '/rfqs' },
-  { label: 'Vendor Dashboard', path: '/vendors' },
-  { label: 'Freight-Forwarder', path: '/freight' },
-  { label: 'Order & OP', path: '/orders' },
-  { label: 'Master Data', path: '/master-data' },
-  { label: 'Admin', path: '/admin' },
-] as const;
+import { NAV_ROUTES } from '../routes';
 
 interface BadgeDisplay {
   label: string;
   className: string;
-  title?: string;
+  ariaLabel: string;
+  details?: string;
 }
 
 function getBadgeDisplay(
@@ -26,42 +18,38 @@ function getBadgeDisplay(
     return {
       label: 'Checking API...',
       className: 'status-badge',
+      ariaLabel: 'Checking API...',
     };
   }
 
   const state = data?.state ?? 'unreachable';
   const report = data?.report;
-  const title = report
+  const details = report
     ? `Postgres: ${report.postgres}, Redis: ${report.redis}`
     : undefined;
 
+  let label = 'API Unreachable';
+  let className = 'status-badge status-badge--unreachable';
   if (state === 'healthy') {
-    return {
-      label: 'API Healthy',
-      className: 'status-badge status-badge--healthy',
-      title,
-    };
-  }
-
-  if (state === 'degraded') {
-    return {
-      label: 'API Degraded',
-      className: 'status-badge status-badge--degraded',
-      title,
-    };
+    label = 'API Healthy';
+    className = 'status-badge status-badge--healthy';
+  } else if (state === 'degraded') {
+    label = 'API Degraded';
+    className = 'status-badge status-badge--degraded';
   }
 
   return {
-    label: 'API Unreachable',
-    className: 'status-badge status-badge--unreachable',
-    title,
+    label,
+    className,
+    ariaLabel: details ? `${label} (${details})` : label,
+    details,
   };
 }
 
 export function AppShell() {
   const { data, isPending } = useQuery({
     queryKey: ['health'],
-    queryFn: fetchHealth,
+    queryFn: ({ signal }) => fetchHealth(signal),
     refetchInterval: 30_000,
   });
 
@@ -75,7 +63,7 @@ export function AppShell() {
           <div className="app-brand__sub">Admin Platform</div>
         </div>
         <nav className="app-nav" aria-label="Primary">
-          {NAV_ITEMS.map((item) => (
+          {NAV_ROUTES.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
@@ -99,10 +87,11 @@ export function AppShell() {
             className={badge.className}
             role="status"
             aria-live="polite"
-            title={badge.title}
+            aria-label={badge.ariaLabel}
+            title={badge.details}
           >
             <span className="status-badge__dot" aria-hidden="true" />
-            {badge.label}
+            <span>{badge.label}</span>
           </span>
         </header>
         <main className="app-content">

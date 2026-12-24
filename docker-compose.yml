@@ -37,6 +37,7 @@ services:
       REDIS_URL: redis://redis:6379
       API_HOST: 0.0.0.0
       API_PORT: 8080
+      RUN_MIGRATIONS_ON_BOOT: "true"
       RUST_LOG: info
     depends_on:
       postgres:
