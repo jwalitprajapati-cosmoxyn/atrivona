@@ -362,22 +362,54 @@ Phase 0 commits an `AGENTS.md` at repo root instructing every AI session to:
 
 ---
 
-## 11. Single-Release Local Build Roadmap (Small PR Slices)
+## 11. Single-Release Local Build Roadmap (Small Sub-Phase Plans)
 
-Each phase below will be broken into detailed TDD tasks via `superpowers:writing-plans` right before executing it. Each bullet represents 1–2 small PRs.
+Phase 0 executes as a single walking-skeleton plan. From Phase 1 onward, every phase is split into small, vertical sub-phase plans (`A`, `B`, `C`, ...) of 1–3 focused PRs each (backend + tests + OpenAPI + UI). Executing every sub-part of a phase in order produces the complete phase seamlessly.
 
-- **Phase 0 — Walking Skeleton & CI:** Repo layout, `AGENTS.md`, PR template, `.editorconfig`, `docker-compose.yml` (`postgres`, `redis`), Cargo workspace (`domain`/`app`/`infra`/`api`/`worker`), first failing test → `GET /api/v1/health` (DB + Redis check), Vite + React + TS shell matching prototype theme, OpenAPI export & TS client gen, `backend/Dockerfile` & `frontend/Dockerfile`, `.github/workflows/ci.yml`, GitHub branch protection checklist.
-- **Phase 1 — Auth, Authorization Hook, Audit & Attachments:** Users (with `role` column placeholder) + Argon2id, JWT access + rotating refresh cookie, central `Authorizer` policy middleware hook (fine-grained RBAC plugs in once designed), transactional `AuditService` hook on every write, attachment upload/validation (`LocalFsStorageClient` + `StubVirusScanner` + signed URLs so optional proof files work from Phase 3 onward), Login UI, Users management UI, Audit Log drawer.
-- **Phase 2 — Master Data & Tariffs:** Customers (`US-04`), Vendors, Forwarders, Products & HSN confirm workflow, `TariffFxClient` trait + `StubTariffFxClient` + tariff/FX tables, Master Data UI screens.
-- **Phase 3 — RFQ Lifecycle & Review Queue:** Canonical RFQ state machine (`domain`), multi-product/multi-HSN `rfq_items`, manual RFQ intake with proof & deduplication (`US-01`), list/filter/search, revisions keeping same RFQ ref, per-line HSN/Incoterm confirmation gate (`US-02`), Review Queue (`US-03` admin side), RFQ Dashboard & modal UI.
-- **Phase 4 — Sourcing:** Idempotent multi-line vRFQ dispatch (`vendor_rfqs` + `vendor_rfq_items`, `US-05`), vendor & forwarder quote entry with proof (`US-08`), Pending/Rejected/Expired follow-up section & resend (`US-06`), per-line multi-vendor quantity allocation rules, Vendor & Freight Quotations UI.
-- **Phase 5 — Pricing, FX & Versioned Quotations:** `Money` + `rust_decimal` multi-HSN FX/Incoterm pricing engine (`US-09` + `proptest`), immutable versioned quotations (`US-10`, `US-11`), customer revise/reject/expire (`US-12`), `DocumentService` + `BasicPdfRenderer` + `LocalFsStorageClient` signed download URLs, Quotation calculator UI.
-- **Phase 6 — Confirmation & Order/OP:** Confirmation capture (manual + proof `US-13`, email-verification flow `US-14` admin side), terms/validity/price verification gate, atomic order lock + `OP-YYYY-NNNN` generation (`US-15`), `OpService` single-writer invariant, Order Dashboard UI.
-- **Phase 7 — Purchase Orders:** Multi-line vendor-wise PO drafting (`purchase_orders` + `purchase_order_items`) from locked order, approval/release blocked without confirmed order (`US-16`), freight booking PO, vendor decline & replacement flow (same terms vs changed terms requiring reconfirmation, `US-17`), billing status tracking, Vendor & Freight PO tabs.
-- **Phase 8 — Shipment, Tracking & Exceptions:** Manual tracking updates mapped to 6 canonical stages (`US-18`), `ForwarderClient` stub sync (`US-20`), `OpService` status sync, open/resolved delivery exceptions (`Partial | Short | Damaged | Return` → `Claim | Resend | Credit`, `US-19`), Live Tracking & Exception UI.
-- **Phase 9 — Finance & Documents:** Commercial invoice + packing list (`CI-YYYY-NNNN`) and Final invoice (`INV-YYYY-NNNN`) (`US-21`), customer receipts, vendor/freight bills, actual vs quoted margin calculations (`US-22`), Finance UI inside Orders & POs.
-- **Phase 10 — Async Automation, Content & Simulator:** Outbox relay + Redis Streams queue (retries + DLQ inspector/replay), Scheduler (mailbox poll, reminders, expiry, tracking sync, tariff/FX refresh), `MailIntakeService` + `StubMailClient` + `StubClassifierClient` (including `US-07` sender+thread matching), outbound idempotent PDF/email send worker, `NotificationService` alerts, `ContentService` admin CRUD (`US-23`), Local Stub Simulator panel UI.
-- **Phase 11 — Super-Dashboard, Scorecards & E2E:** KPI/pipeline aggregations, Month/Q4/YTD financial analysis & margin charts, Vendor & Forwarder rating scorecards, full Playwright E2E suite across the complete RFQ → Closed flow.
+- **Phase 0 — Walking Skeleton & CI:** Repo layout, `AGENTS.md`, PR template, `.editorconfig`, `docker-compose.yml` (`postgres`, `redis`), Cargo workspace (`domain`/`app`/`infra`/`api`/`worker`), first failing test → `GET /api/v1/health` (DB + Redis check), Vite + React + TS shell matching prototype theme, OpenAPI export & TS client gen, `backend/Dockerfile` & `frontend/Dockerfile`, `.github/workflows/ci.yml`, GitHub branch protection checklist. *(Unchanged — single plan.)*
+- **Phase 1 — Auth, Authorization Hook, Audit & Attachments:**
+  - `1A` Auth Core & Login Flow (`users`, `refresh_tokens`, Argon2id, JWT + rotating cookies, login rate limit, `seed-admin` CLI, `LoginPage`, `AuthContext`, `ProtectedRoute`, single-flight `401` refresh interceptor)
+  - `1B` Immutable Audit Trail & `Authorizer` Hook (`audit_logs` + DB immutability trigger, `insert_audit_log_tx`, central `Authorizer` middleware hook, `GET /api/v1/audit-logs`, `AuditDrawer`)
+  - `1C` Users Management (transactional `UserService`, refresh-token revocation on deactivation, `/api/v1/users`, `UsersPage`)
+  - `1D` Validated Attachments & Signed Downloads (`documents`, MIME/magic-byte/10 MB/traversal checks, `LocalFsStorageClient`, `StubVirusScanner`, HMAC signed URLs, `AttachmentUploader`)
+- **Phase 2 — Master Data & Tariffs:**
+  - `2A` Customers (`US-04`)
+  - `2B` Vendors & Forwarders
+  - `2C` Products, HSN & `TariffFxClient` Stub (`tariffs` + FX tables)
+- **Phase 3 — RFQ Lifecycle & Review Queue:**
+  - `3A` RFQ State Machine & Multi-Product/Multi-HSN Manual Intake (`US-01`)
+  - `3B` RFQ Revisions (same ref) & Per-Line HSN/Incoterm Confirmation Gate (`US-02`)
+  - `3C` Review Queue (`US-03` admin side) & RFQ Dashboard Completion
+- **Phase 4 — Sourcing:**
+  - `4A` Idempotent Multi-Line vRFQ Dispatch (`vendor_rfqs` + `vendor_rfq_items`, `US-05`)
+  - `4B` Manual Vendor & Freight Quote Entry with Proof (`US-08`)
+  - `4C` Pending/Rejected/Expired Follow-Up & Per-Line Multi-Vendor Quantity Allocation (`US-06`)
+- **Phase 5 — Pricing, FX & Versioned Quotations:**
+  - `5A` Pure Multi-HSN FX/Incoterm Pricing Engine (`Money` + `rust_decimal` + `proptest`, `US-09`)
+  - `5B` Immutable Versioned Quotations & Customer Revise/Reject/Expire (`US-10`, `US-11`, `US-12`)
+  - `5C` Quotation PDF Generation (`DocumentService` + `BasicPdfRenderer` + signed URLs) & Calculator UI
+- **Phase 6 — Confirmation & Order/OP:**
+  - `6A` Confirmation Capture & Terms/Validity/Price Verification Gate (`US-13`, `US-14` admin side)
+  - `6B` Atomic Order Lock, `OP-YYYY-NNNN` Generation & `OpService` Single-Writer Core (`US-15`)
+- **Phase 7 — Purchase Orders:**
+  - `7A` Multi-Line Vendor & Freight PO Drafting + Confirmed-Order Release Gate (`US-16`)
+  - `7B` Partner Accept/Fulfill & Vendor Decline Replacement Flow (`US-17`)
+  - `7C` PO Billing Status & Vendor/Freight PO Dashboard Tabs
+- **Phase 8 — Shipment, Tracking & Exceptions:**
+  - `8A` Shipments, 6-Stage Canonical Tracking (`ForwarderClient` stub + manual) & `OpService` Aggregation (`US-18`, `US-20`)
+  - `8B` Delivery Exceptions (`Partial | Short | Damaged | Return` → `Claim | Resend | Credit`, `US-19`)
+- **Phase 9 — Finance & Documents:**
+  - `9A` Commercial Invoice + Packing List (`CI-YYYY-NNNN`), Final Invoice (`INV-YYYY-NNNN`) & Credit Notes (`CN-YYYY-NNNN`) (`US-21`)
+  - `9B` Installment Receipts, Partner Bills & 100%-Paid Order Closure Gate
+  - `9C` Tax-Excluded Actual vs. Quoted Margin (`US-22`) & Order Finance UI
+- **Phase 10 — Async Automation, Content & Simulator:**
+  - `10A` Transactional Outbox Relay, Redis Streams Queue, Retries & DLQ Inspector/Replay
+  - `10B` Scheduler, Expiry/Reminder/Tracking/Tariff-FX Workers & Idempotent PDF/Email Send Worker
+  - `10C` Inbound Mail Intake & Classifier Workers (`StubMailClient`, `StubClassifierClient`, `US-03`, `US-07`, `US-14`)
+  - `10D` Notifications, Admin Content CRUD (`US-23`) & Local Stub Simulator Panel
+- **Phase 11 — Super-Dashboard, Scorecards & E2E:**
+  - `11A` Super-Dashboard KPIs, Month/Q4/YTD Financial Charts & Vendor/Forwarder Scorecards
+  - `11B` Full-Stack Playwright E2E Suite (Complete RFQ → Closed Journey)
 - **Post-Local Milestone (Deferred):** AWS deployment, Terraform IaC (VPC, RDS, ElastiCache, ECS Fargate, ALB, S3/CloudFront, ECR, Secrets Manager), GitHub OIDC CD pipeline, and swapping stub adapters for real providers.
 
 ---
