@@ -11,6 +11,10 @@ path = "src/main.rs"
 name = "export-openapi"
 path = "src/bin/export_openapi.rs"
 
+[[bin]]
+name = "seed-admin"
+path = "src/bin/seed_admin.rs"
+
 [dependencies]
 app = { workspace = true }
 domain = { workspace = true }

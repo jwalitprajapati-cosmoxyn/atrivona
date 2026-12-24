@@ -6,12 +6,20 @@ edition.workspace = true
 [dependencies]
 app = { workspace = true }
 domain = { workspace = true }
+argon2 = { workspace = true }
 async-trait = { workspace = true }
+chrono = { workspace = true }
+hex = { workspace = true }
+jsonwebtoken = { workspace = true }
+rand = { workspace = true }
 redis = { workspace = true }
+serde = { workspace = true }
+sha2 = { workspace = true }
 sqlx = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["signal", "sync", "time"] }
+tokio = { workspace = true, features = ["rt", "signal", "sync", "time"] }
 tracing = { workspace = true }
+uuid = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "net", "rt", "time"] }
