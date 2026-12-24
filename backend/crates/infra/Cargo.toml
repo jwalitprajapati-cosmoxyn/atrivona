@@ -1,0 +1,17 @@
+[package]
+name = "infra"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+app = { workspace = true }
+domain = { workspace = true }
+async-trait = { workspace = true }
+redis = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["signal", "sync", "time"] }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "net", "rt", "time"] }
