@@ -1,38 +1,7 @@
-use thiserror::Error;
+use infra::config::required_non_empty;
+pub use infra::config::{AppEnv, ConfigError};
 
 const DEFAULT_HEARTBEAT_SECS: u64 = 30;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppEnv {
-    Local,
-    Staging,
-    Production,
-}
-
-impl AppEnv {
-    fn parse(raw: Option<String>) -> Result<Self, ConfigError> {
-        let Some(value) = raw else {
-            return Ok(Self::Local);
-        };
-        match value.trim().to_ascii_lowercase().as_str() {
-            "local" => Ok(Self::Local),
-            "staging" => Ok(Self::Staging),
-            "production" => Ok(Self::Production),
-            _ => Err(ConfigError::Invalid {
-                name: "APP_ENV",
-                reason: format!("expected one of local, staging, production; got {value:?}"),
-            }),
-        }
-    }
-}
-
-#[derive(Debug, Error)]
-pub enum ConfigError {
-    #[error("missing required environment variable {0}")]
-    Missing(&'static str),
-    #[error("invalid value for environment variable {name}: {reason}")]
-    Invalid { name: &'static str, reason: String },
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkerConfig {
@@ -78,23 +47,6 @@ impl WorkerConfig {
             heartbeat_secs,
         })
     }
-}
-
-fn required_non_empty(
-    get: &impl Fn(&str) -> Option<String>,
-    name: &'static str,
-) -> Result<String, ConfigError> {
-    let Some(value) = get(name) else {
-        return Err(ConfigError::Missing(name));
-    };
-    let trimmed = value.trim();
-    if trimmed.is_empty() {
-        return Err(ConfigError::Invalid {
-            name,
-            reason: "value must not be empty".to_string(),
-        });
-    }
-    Ok(trimmed.to_string())
 }
 
 #[cfg(test)]
@@ -191,6 +143,26 @@ mod tests {
         );
         assert_eq!(cfg.redis_url, "redis://127.0.0.1:6379");
         assert_eq!(cfg.heartbeat_secs, 15);
+    }
+
+    #[test]
+    fn from_env_map_fails_on_whitespace_urls() {
+        let pg_err = WorkerConfig::from_env_map(lookup(&[
+            ("DATABASE_URL", "   "),
+            ("REDIS_URL", "redis://127.0.0.1:6379"),
+        ]))
+        .expect_err("whitespace DATABASE_URL should fail");
+        assert!(pg_err.to_string().contains("DATABASE_URL"));
+
+        let redis_err = WorkerConfig::from_env_map(lookup(&[
+            (
+                "DATABASE_URL",
+                "postgres://user:pass@127.0.0.1:5432/atrivona",
+            ),
+            ("REDIS_URL", "   "),
+        ]))
+        .expect_err("whitespace REDIS_URL should fail");
+        assert!(redis_err.to_string().contains("REDIS_URL"));
     }
 
     #[test]

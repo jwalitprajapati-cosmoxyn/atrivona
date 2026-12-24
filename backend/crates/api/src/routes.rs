@@ -29,7 +29,21 @@ where
         .route("/api/v1/openapi.json", get(openapi_handler))
         .fallback(not_found_handler)
         .with_state(health_service)
-        .layer(TraceLayer::new_for_http())
+        .layer(
+            TraceLayer::new_for_http().make_span_with(|request: &Request| {
+                let request_id = request
+                    .extensions()
+                    .get::<RequestId>()
+                    .map(|id| id.0.as_str())
+                    .unwrap_or("unknown");
+                tracing::info_span!(
+                    "http_request",
+                    method = %request.method(),
+                    uri = %request.uri(),
+                    request_id = %request_id,
+                )
+            }),
+        )
         .layer(middleware::from_fn(request_id_middleware))
 }
 

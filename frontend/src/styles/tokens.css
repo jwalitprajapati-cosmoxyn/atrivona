@@ -135,7 +135,7 @@ body {
 }
 
 .status-badge--healthy {
-  color: var(--success);
+  color: #166534;
   border-color: color-mix(in srgb, var(--success) 32%, transparent);
   background-color: color-mix(in srgb, var(--success) 8%, var(--surface));
 }
@@ -145,7 +145,7 @@ body {
 }
 
 .status-badge--degraded {
-  color: var(--warning);
+  color: #92400E;
   border-color: color-mix(in srgb, var(--warning) 35%, transparent);
   background-color: color-mix(in srgb, var(--warning) 10%, var(--surface));
 }
@@ -155,7 +155,7 @@ body {
 }
 
 .status-badge--unreachable {
-  color: var(--danger);
+  color: #B91C1C;
   border-color: color-mix(in srgb, var(--danger) 32%, transparent);
   background-color: color-mix(in srgb, var(--danger) 8%, var(--surface));
 }

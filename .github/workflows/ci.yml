@@ -96,6 +96,8 @@ jobs:
       - name: Install frontend dependencies
         run: npm --prefix frontend ci
       - name: Check OpenAPI and TypeScript schema drift
+        env:
+          SQLX_OFFLINE: "true"
         run: |
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT

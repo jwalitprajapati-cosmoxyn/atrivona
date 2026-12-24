@@ -213,4 +213,20 @@ async fn openapi_endpoint_includes_health_path() {
     assert!(body["paths"]["/api/v1/health"]["get"].is_object());
     assert!(body["paths"]["/api/v1/health"]["get"]["responses"]["200"].is_object());
     assert!(body["paths"]["/api/v1/health"]["get"]["responses"]["503"].is_object());
+    assert!(
+        !body["info"]["description"]
+            .as_str()
+            .unwrap_or("")
+            .trim()
+            .is_empty(),
+        "OpenAPI info.description must be non-empty"
+    );
+    assert!(
+        !body["info"]["license"]["name"]
+            .as_str()
+            .unwrap_or("")
+            .trim()
+            .is_empty(),
+        "OpenAPI info.license.name must be non-empty"
+    );
 }

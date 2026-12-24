@@ -1,7 +1,8 @@
-use api::config::{AppConfig, AppEnv};
+use api::config::AppConfig;
 use api::routes::build_router;
 use app::health::HealthService;
 use infra::probe::LiveReadinessProbe;
+use infra::shutdown::shutdown_signal;
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,8 +25,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .acquire_timeout(READINESS_TIMEOUT)
         .connect_lazy(&config.database_url)?;
 
-    if config.app_env == AppEnv::Local {
-        tracing::info!("running baseline database migrations for local environment");
+    if config.run_migrations_on_boot {
+        tracing::info!("running baseline database migrations on startup");
         sqlx::migrate!("../../migrations").run(&pg_pool).await?;
     }
 
@@ -39,39 +40,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     tracing::info!(%addr, app_env = ?config.app_env, "api server listening");
 
     axum::serve(listener, router)
-        .with_graceful_shutdown(shutdown_signal())
+        .with_graceful_shutdown(shutdown_signal("api server"))
         .await?;
 
     tracing::info!("api server shut down cleanly");
     Ok(())
-}
-
-async fn shutdown_signal() {
-    let ctrl_c = async {
-        if let Err(err) = tokio::signal::ctrl_c().await {
-            tracing::error!(error = %err, "failed to install ctrl-c handler");
-            std::future::pending::<()>().await;
-        }
-    };
-
-    #[cfg(unix)]
-    let terminate = async {
-        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
-            Ok(mut signal) => {
-                signal.recv().await;
-            }
-            Err(err) => {
-                tracing::error!(error = %err, "failed to install SIGTERM handler");
-                std::future::pending::<()>().await;
-            }
-        }
-    };
-
-    #[cfg(not(unix))]
-    let terminate = std::future::pending::<()>();
-
-    tokio::select! {
-        _ = ctrl_c => tracing::info!("received ctrl-c, shutting down"),
-        _ = terminate => tracing::info!("received SIGTERM, shutting down"),
-    }
 }

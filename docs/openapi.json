@@ -2,9 +2,9 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Atrivona Admin API",
-    "description": "",
+    "description": "Atrivona Global B2B agro import/export admin operations API",
     "license": {
-      "name": ""
+      "name": "Proprietary"
     },
     "version": "0.1.0"
   },

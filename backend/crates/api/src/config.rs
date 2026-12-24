@@ -1,39 +1,9 @@
-use thiserror::Error;
+use infra::config::{non_empty_value, optional_bool, required_non_empty};
+pub use infra::config::{AppEnv, ConfigError};
 
 const DEFAULT_API_HOST: &str = "0.0.0.0";
 const DEFAULT_API_PORT: u16 = 8080;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppEnv {
-    Local,
-    Staging,
-    Production,
-}
-
-impl AppEnv {
-    fn parse(raw: Option<String>) -> Result<Self, ConfigError> {
-        let Some(value) = raw else {
-            return Ok(Self::Local);
-        };
-        match value.trim().to_ascii_lowercase().as_str() {
-            "local" => Ok(Self::Local),
-            "staging" => Ok(Self::Staging),
-            "production" => Ok(Self::Production),
-            _ => Err(ConfigError::Invalid {
-                name: "APP_ENV",
-                reason: format!("expected one of local, staging, production; got {value:?}"),
-            }),
-        }
-    }
-}
-
-#[derive(Debug, Error)]
-pub enum ConfigError {
-    #[error("missing required environment variable {0}")]
-    Missing(&'static str),
-    #[error("invalid value for environment variable {name}: {reason}")]
-    Invalid { name: &'static str, reason: String },
-}
+const DEFAULT_RUN_MIGRATIONS_ON_BOOT: bool = false;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppConfig {
@@ -42,6 +12,7 @@ pub struct AppConfig {
     pub redis_url: String,
     pub api_host: String,
     pub api_port: u16,
+    pub run_migrations_on_boot: bool,
 }
 
 impl AppConfig {
@@ -76,6 +47,11 @@ impl AppConfig {
             }
             None => DEFAULT_API_PORT,
         };
+        let run_migrations_on_boot = optional_bool(
+            &get,
+            "RUN_MIGRATIONS_ON_BOOT",
+            DEFAULT_RUN_MIGRATIONS_ON_BOOT,
+        )?;
 
         Ok(Self {
             app_env,
@@ -83,29 +59,9 @@ impl AppConfig {
             redis_url,
             api_host,
             api_port,
+            run_migrations_on_boot,
         })
     }
-}
-
-fn required_non_empty(
-    get: &impl Fn(&str) -> Option<String>,
-    name: &'static str,
-) -> Result<String, ConfigError> {
-    let Some(value) = get(name) else {
-        return Err(ConfigError::Missing(name));
-    };
-    non_empty_value(name, value)
-}
-
-fn non_empty_value(name: &'static str, value: String) -> Result<String, ConfigError> {
-    let trimmed = value.trim();
-    if trimmed.is_empty() {
-        return Err(ConfigError::Invalid {
-            name,
-            reason: "value must not be empty".to_string(),
-        });
-    }
-    Ok(trimmed.to_string())
 }
 
 #[cfg(test)]
@@ -233,6 +189,75 @@ mod tests {
         assert_eq!(cfg.redis_url, "redis://127.0.0.1:6379");
         assert_eq!(cfg.api_host, "127.0.0.1");
         assert_eq!(cfg.api_port, 9090);
+    }
+
+    #[test]
+    fn from_env_map_fails_on_whitespace_urls() {
+        let pg_err = AppConfig::from_env_map(lookup(&[
+            ("DATABASE_URL", "   "),
+            ("REDIS_URL", "redis://127.0.0.1:6379"),
+        ]))
+        .expect_err("whitespace DATABASE_URL should fail");
+        assert!(pg_err.to_string().contains("DATABASE_URL"));
+
+        let redis_err = AppConfig::from_env_map(lookup(&[
+            (
+                "DATABASE_URL",
+                "postgres://user:pass@127.0.0.1:5432/atrivona",
+            ),
+            ("REDIS_URL", "   "),
+        ]))
+        .expect_err("whitespace REDIS_URL should fail");
+        assert!(redis_err.to_string().contains("REDIS_URL"));
+    }
+
+    #[test]
+    fn from_env_map_parses_and_validates_run_migrations_on_boot() {
+        let default_cfg = AppConfig::from_env_map(lookup(&[
+            (
+                "DATABASE_URL",
+                "postgres://user:pass@127.0.0.1:5432/atrivona",
+            ),
+            ("REDIS_URL", "redis://127.0.0.1:6379"),
+        ]))
+        .expect("defaults should apply");
+        assert!(!default_cfg.run_migrations_on_boot);
+
+        let true_cfg = AppConfig::from_env_map(lookup(&[
+            (
+                "DATABASE_URL",
+                "postgres://user:pass@127.0.0.1:5432/atrivona",
+            ),
+            ("REDIS_URL", "redis://127.0.0.1:6379"),
+            ("RUN_MIGRATIONS_ON_BOOT", "true"),
+        ]))
+        .expect("true should parse");
+        assert!(true_cfg.run_migrations_on_boot);
+
+        let false_cfg = AppConfig::from_env_map(lookup(&[
+            (
+                "DATABASE_URL",
+                "postgres://user:pass@127.0.0.1:5432/atrivona",
+            ),
+            ("REDIS_URL", "redis://127.0.0.1:6379"),
+            ("RUN_MIGRATIONS_ON_BOOT", "false"),
+        ]))
+        .expect("false should parse");
+        assert!(!false_cfg.run_migrations_on_boot);
+
+        let bad_err = AppConfig::from_env_map(lookup(&[
+            (
+                "DATABASE_URL",
+                "postgres://user:pass@127.0.0.1:5432/atrivona",
+            ),
+            ("REDIS_URL", "redis://127.0.0.1:6379"),
+            ("RUN_MIGRATIONS_ON_BOOT", "maybe"),
+        ]))
+        .expect_err("invalid RUN_MIGRATIONS_ON_BOOT should fail");
+        assert!(
+            bad_err.to_string().contains("RUN_MIGRATIONS_ON_BOOT"),
+            "unexpected error: {bad_err}"
+        );
     }
 
     #[test]

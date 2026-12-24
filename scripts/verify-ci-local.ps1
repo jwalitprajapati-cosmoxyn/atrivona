@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $CargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
-if (Test-Path $CargoBin) {
+if ((Test-Path $CargoBin) -and (($env:PATH -split ';') -notcontains $CargoBin)) {
     $env:PATH = "$CargoBin;$env:PATH"
 }
 
@@ -33,15 +33,7 @@ function Compare-BytesEqual {
 
     $expected = [System.IO.File]::ReadAllBytes($ExpectedPath)
     $actual = [System.IO.File]::ReadAllBytes($ActualPath)
-    if ($expected.Length -ne $actual.Length) {
-        return $false
-    }
-    for ($i = 0; $i -lt $expected.Length; $i++) {
-        if ($expected[$i] -ne $actual[$i]) {
-            return $false
-        }
-    }
-    return $true
+    return [System.Linq.Enumerable]::SequenceEqual([byte[]]$expected, [byte[]]$actual)
 }
 
 Push-Location $RepoRoot
@@ -82,9 +74,22 @@ try {
             $tmpOpenApi = Join-Path $tempDir 'openapi.json'
             $tmpSchema = Join-Path $tempDir 'schema.d.ts'
 
-            cargo run --manifest-path backend/Cargo.toml --bin export-openapi -- $tmpOpenApi
-            if ($LASTEXITCODE -ne 0) {
-                throw "export-openapi failed with exit code $LASTEXITCODE."
+            $hadSqlxOffline = Test-Path Env:SQLX_OFFLINE
+            $prevSqlxOffline = $env:SQLX_OFFLINE
+            try {
+                $env:SQLX_OFFLINE = 'true'
+                cargo run --manifest-path backend/Cargo.toml --bin export-openapi -- $tmpOpenApi
+                if ($LASTEXITCODE -ne 0) {
+                    throw "export-openapi failed with exit code $LASTEXITCODE."
+                }
+            }
+            finally {
+                if ($hadSqlxOffline) {
+                    $env:SQLX_OFFLINE = $prevSqlxOffline
+                }
+                else {
+                    Remove-Item Env:SQLX_OFFLINE -ErrorAction SilentlyContinue
+                }
             }
 
             $openapiTsCmd = Join-Path $RepoRoot 'frontend\node_modules\.bin\openapi-typescript.cmd'

@@ -18,6 +18,19 @@ export function normalizeApiBaseUrl(raw?: string): string {
   return trimmed;
 }
 
+export function isHealthReport(value: unknown): value is HealthReport {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  const validStatus =
+    candidate.status === 'ok' || candidate.status === 'degraded';
+  const validPostgres =
+    candidate.postgres === 'up' || candidate.postgres === 'down';
+  const validRedis = candidate.redis === 'up' || candidate.redis === 'down';
+  return validStatus && validPostgres && validRedis;
+}
+
 const normalizedBaseUrl = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 // Resolve empty same-origin baseUrl to window.location.origin so openapi-fetch's
 // `new Request(...)` receives an absolute URL in jsdom/Node 24 while preserving
@@ -35,19 +48,24 @@ export const apiClient = createClient<paths>({
   fetch: (request) => globalThis.fetch(request),
 });
 
-export async function fetchHealth(): Promise<HealthResult> {
+export async function fetchHealth(signal?: AbortSignal): Promise<HealthResult> {
   try {
-    const { data, error, response } = await apiClient.GET('/api/v1/health');
+    const { data, error, response } = await apiClient.GET('/api/v1/health', {
+      signal,
+    });
     if (response.status === 200) {
+      if (!isHealthReport(data)) {
+        return { state: 'unreachable' };
+      }
       return {
-        state: data?.status === 'ok' ? 'healthy' : 'degraded',
+        state: data.status === 'ok' ? 'healthy' : 'degraded',
         report: data,
       };
     }
     if (response.status === 503) {
       return {
         state: 'degraded',
-        report: error,
+        report: isHealthReport(error) ? error : undefined,
       };
     }
     return { state: 'unreachable' };
